@@ -53,4 +53,4 @@
 
 - [x] Run full backend + ML test suite (`pytest backend/tests ml/tests -v`).
 - [x] Run Next.js production build (`npm run build --prefix frontend`).
-- [ ] Commit cleanly (without committing `.env`, `vdd_dev.db`, `uploads/`, or raw/large datasets) and push to `https://github.com/rajatpakhale568-lab/VDD.git` (`master`).
+- [x] Commit cleanly (without committing `.env`, `vdd_dev.db`, `uploads/`, or raw/large datasets) and push to `https://github.com/rajatpakhale568-lab/VDD.git` (`master`).
