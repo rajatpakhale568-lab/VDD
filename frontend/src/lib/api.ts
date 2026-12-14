@@ -17,6 +17,9 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       const body = await response.json();
       detail = body.detail || detail;
     } catch {}
+    if (response.status === 401 && typeof window !== "undefined") {
+      localStorage.removeItem("vdd_access");
+    }
     throw new Error(detail);
   }
   return response.json() as Promise<T>;

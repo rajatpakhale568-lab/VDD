@@ -37,6 +37,11 @@ export default function UploadPage() {
       setProgress(75);
       if (!response.ok) {
         const body = await response.json();
+        if (response.status === 401) {
+          localStorage.removeItem("vdd_access");
+          router.replace("/login");
+          return;
+        }
         throw new Error(body.detail || "Assessment failed");
       }
       const result = await response.json();
