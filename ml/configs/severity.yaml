@@ -1,0 +1,60 @@
+# Severity Estimation Configuration (PLAN.md Section 7.2)
+# All rule weights, thresholds, training parameters, and hybrid weights live here.
+
+severity_classes:
+  - minor
+  - moderate
+  - severe
+
+# Relative severity weights per unified damage class (in [0.0, 1.0])
+damage_type_weights:
+  scratch: 0.25
+  dent: 0.45
+  crack: 0.65
+  lamp_broken: 0.80
+  tire_flat: 0.85
+  glass_shatter: 0.90
+default_damage_weight: 0.50
+
+# Rule-based severity scoring formula parameters
+rule_scoring:
+  feature_weights:
+    damage_type: 0.35
+    area_ratio: 0.40
+    damage_count: 0.15
+    confidence: 0.10
+  area_saturation_ratio: 0.25 # area_ratio >= 0.25 saturates area component to 1.0
+  count_saturation: 5 # count >= 5 saturates count component to 1.0
+  thresholds:
+    moderate_min: 0.38
+    severe_min: 0.68
+  distribution_sigma: 0.18 # Gaussian width used to convert continuous rule score to class probs
+
+# Crop dataset generation (make_crops.py)
+crop_generation:
+  padding_ratio: 0.10
+  min_crop_size: 16
+  detector_conf: 0.25
+  detector_iou: 0.45
+
+# EfficientNet-B0 classifier training (train.py)
+training:
+  backbone: efficientnet_b0
+  pretrained: true
+  img_size: 224
+  batch_size: 32
+  epochs: 30
+  lr: 0.0003
+  weight_decay: 0.0001
+  patience: 7
+  seed: 42
+  num_workers: 2
+  use_amp: true
+  data_dir: ml/data/severity
+  weights_path: ml/models/severity_best.pt
+
+# Hybrid classifier + rules inference (predict.py)
+inference:
+  classifier_weight: 0.65
+  rule_weight: 0.35
+  fallback_to_rules: true

@@ -1,0 +1,11 @@
+path: C:/Users/rajat/OneDrive/Desktop/VDD/ml/data/processed_subset
+train: train/images
+val: val/images
+nc: 6
+names:
+  0: scratch
+  1: dent
+  2: crack
+  3: glass_shatter
+  4: lamp_broken
+  5: tire_flat

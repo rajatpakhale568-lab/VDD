@@ -1,0 +1,31 @@
+{
+  "cv_folds": 5,
+  "cv_mean": {
+    "mae": 846.702,
+    "rmse": 1354.96,
+    "r2": 0.9857,
+    "mape_pct": 6.04
+  },
+  "test": {
+    "mae": 827.65,
+    "rmse": 1298.81,
+    "r2": 0.9861,
+    "mape_pct": 5.89,
+    "interval_coverage": 0.6956
+  },
+  "quantile_alphas": {
+    "low": 0.15,
+    "high": 0.85
+  },
+  "best_params": {
+    "n_estimators": 462,
+    "learning_rate": 0.029491014376255644,
+    "num_leaves": 26,
+    "max_depth": 11,
+    "min_child_samples": 31,
+    "subsample": 0.921653956250039,
+    "colsample_bytree": 0.9331711377494479,
+    "reg_alpha": 0.14880141312577938,
+    "reg_lambda": 0.21054701002931417
+  }
+}

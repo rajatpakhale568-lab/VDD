@@ -1,0 +1,39 @@
+# YOLOv8 Damage Detection Configuration (PLAN.md Section 7.1)
+# Override any field via CLI flags in `python -m ml.src.detection.train`.
+
+# Model & Data
+model: yolov8s.pt # Default: yolov8s.pt (optional: yolov8m.pt, yolov8s-seg.pt)
+data: ml/data/data.yaml
+imgsz: 640
+
+# Training Hyperparameters
+epochs: 100
+batch: 16
+lr0: 0.01
+lrf: 0.01
+cos_lr: true
+patience: 20 # Early stopping patience (epochs without improvement)
+seed: 42
+device: "" # "" = auto-select CUDA if available, else CPU (or "0", "cpu")
+workers: 4
+
+# Output & Experiment Tracking
+project: runs/detect
+name: vdd_yolov8
+save_dir: ml/models
+best_weights_name: yolov8_damage_best.pt
+use_wandb: false # Can also be enabled via env USE_WANDB=true
+
+# Data Augmentation (Ultralytics built-in training augmentations)
+hsv_h: 0.015
+hsv_s: 0.7
+hsv_v: 0.4
+degrees: 10.0
+translate: 0.1
+scale: 0.5
+shear: 0.0
+perspective: 0.0
+flipud: 0.0
+fliplr: 0.5
+mosaic: 1.0
+mixup: 0.1

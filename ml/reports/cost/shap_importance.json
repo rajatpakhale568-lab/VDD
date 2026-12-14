@@ -1,0 +1,70 @@
+[
+  {
+    "feature": "decision",
+    "mean_abs_shap": 6375.28
+  },
+  {
+    "feature": "base_part_price",
+    "mean_abs_shap": 4022.82
+  },
+  {
+    "feature": "segment_ord",
+    "mean_abs_shap": 3199.97
+  },
+  {
+    "feature": "severity",
+    "mean_abs_shap": 1760.71
+  },
+  {
+    "feature": "year",
+    "mean_abs_shap": 1128.05
+  },
+  {
+    "feature": "segment",
+    "mean_abs_shap": 718.82
+  },
+  {
+    "feature": "is_paintable",
+    "mean_abs_shap": 671.45
+  },
+  {
+    "feature": "city_tier",
+    "mean_abs_shap": 624.36
+  },
+  {
+    "feature": "is_replace",
+    "mean_abs_shap": 524.27
+  },
+  {
+    "feature": "part",
+    "mean_abs_shap": 515.92
+  },
+  {
+    "feature": "damage_type",
+    "mean_abs_shap": 474.56
+  },
+  {
+    "feature": "area_ratio",
+    "mean_abs_shap": 431.31
+  },
+  {
+    "feature": "severity_ord",
+    "mean_abs_shap": 182.32
+  },
+  {
+    "feature": "make",
+    "mean_abs_shap": 150.86
+  },
+  {
+    "feature": "vehicle_age",
+    "mean_abs_shap": 84.57
+  },
+  {
+    "feature": "city_tier_ord",
+    "mean_abs_shap": 39.31
+  },
+  {
+    "feature": "model",
+    "mean_abs_shap": 13.89
+  }
+]

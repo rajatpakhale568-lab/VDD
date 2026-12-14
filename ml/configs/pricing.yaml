@@ -1,0 +1,260 @@
+# Repair Cost Estimation Pricing & Modeling Assumptions (INR)
+# All assumptions are centralized here (PLAN.md Section 7.3 & Section 14).
+
+currency: INR
+gst_rate: 0.18
+reference_year: 2026
+
+# Base replacement part prices (INR, hatchback 1.0x baseline) and part metadata
+parts:
+  bumper:
+    base_replace_price: 9500
+    category: plastic_trim
+    paintable: true
+  hood:
+    base_replace_price: 16500
+    category: body_panel
+    paintable: true
+  door:
+    base_replace_price: 18500
+    category: body_panel
+    paintable: true
+  fender:
+    base_replace_price: 9000
+    category: body_panel
+    paintable: true
+  windshield:
+    base_replace_price: 12500
+    category: glass
+    paintable: false
+  headlight:
+    base_replace_price: 11000
+    category: lighting
+    paintable: false
+  taillight:
+    base_replace_price: 6800
+    category: lighting
+    paintable: false
+  mirror:
+    base_replace_price: 4500
+    category: plastic_trim
+    paintable: true
+  wheel:
+    base_replace_price: 9000
+    category: wheel_tyre
+    paintable: false
+  roof:
+    base_replace_price: 26000
+    category: body_panel
+    paintable: true
+  trunk:
+    base_replace_price: 15500
+    category: body_panel
+    paintable: true
+  default_part:
+    base_replace_price: 10000
+    category: body_panel
+    paintable: true
+
+# Vehicle segment multipliers
+vehicle_segments:
+  hatchback: 1.00
+  sedan: 1.30
+  suv: 1.55
+  luxury: 2.80
+default_segment: hatchback
+
+# Make/model -> vehicle segment lookup for popular Indian vehicles
+make_model_segments:
+  maruti:
+    swift: hatchback
+    baleno: hatchback
+    alto: hatchback
+    wagonr: hatchback
+    dzire: sedan
+    ciaz: sedan
+    brezza: suv
+    grand_vitara: suv
+    ertiga: suv
+    default: hatchback
+  hyundai:
+    i20: hatchback
+    grand_i10: hatchback
+    aura: sedan
+    verna: sedan
+    creta: suv
+    venue: suv
+    tucson: suv
+    default: hatchback
+  tata:
+    tiago: hatchback
+    altroz: hatchback
+    tigor: sedan
+    nexon: suv
+    harrier: suv
+    safari: suv
+    punch: suv
+    default: hatchback
+  mahindra:
+    xuv300: suv
+    xuv700: suv
+    scorpio: suv
+    thar: suv
+    bolero: suv
+    default: suv
+  honda:
+    jazz: hatchback
+    amaze: sedan
+    city: sedan
+    elevate: suv
+    default: sedan
+  toyota:
+    glanza: hatchback
+    hyryder: suv
+    innova: suv
+    fortuner: suv
+    camry: luxury
+    default: suv
+  kia:
+    sonet: suv
+    seltos: suv
+    carens: suv
+    ev6: luxury
+    default: suv
+  skoda:
+    slavia: sedan
+    kushaq: suv
+    superb: luxury
+    default: sedan
+  volkswagen:
+    polo: hatchback
+    virtus: sedan
+    taigun: suv
+    default: sedan
+  bmw:
+    3_series: luxury
+    5_series: luxury
+    x1: luxury
+    x3: luxury
+    default: luxury
+  mercedes:
+    c_class: luxury
+    e_class: luxury
+    gla: luxury
+    glc: luxury
+    default: luxury
+  audi:
+    a4: luxury
+    a6: luxury
+    q3: luxury
+    q5: luxury
+    default: luxury
+
+# Base labour rates (INR) by city tier and part category
+city_tiers:
+  - tier_1
+  - tier_2
+  - tier_3
+default_city_tier: tier_1
+
+labour_rates_inr:
+  tier_1:
+    body_panel: 3200
+    plastic_trim: 2200
+    glass: 2400
+    lighting: 1500
+    wheel_tyre: 1200
+  tier_2:
+    body_panel: 2500
+    plastic_trim: 1750
+    glass: 1900
+    lighting: 1200
+    wheel_tyre: 950
+  tier_3:
+    body_panel: 2000
+    plastic_trim: 1400
+    glass: 1550
+    lighting: 950
+    wheel_tyre: 750
+
+# Paint cost per panel (INR) by city tier and severity/action scaling
+paint_cost_per_panel_inr:
+  tier_1: 4500
+  tier_2: 3600
+  tier_3: 2800
+
+paint_severity_fractions:
+  minor: 0.45
+  moderate: 0.75
+  severe: 1.00
+  replace: 1.00
+
+# Damage type & severity cost multipliers
+damage_type_factors:
+  scratch: 0.55
+  dent: 0.85
+  crack: 1.05
+  glass_shatter: 1.25
+  lamp_broken: 1.15
+  tire_flat: 0.90
+default_damage_factor: 0.90
+
+severity_factors:
+  minor: 0.35
+  moderate: 0.70
+  severe: 1.15
+
+# Repair vs Replace decision thresholds & cost fractions
+repair_vs_replace:
+  replace_area_threshold: 0.28
+  severe_replace_area_threshold: 0.16
+  always_replace_pairs:
+    - "windshield:glass_shatter"
+    - "windshield:crack"
+    - "headlight:lamp_broken"
+    - "taillight:lamp_broken"
+    - "wheel:tire_flat"
+  repair_parts_fraction:
+    minor: 0.15
+    moderate: 0.35
+    severe: 0.60
+  replace_parts_fraction: 1.00
+  replace_labour_multiplier: 1.15
+  repair_labour_multiplier:
+    minor: 0.65
+    moderate: 1.00
+    severe: 1.35
+
+# Age depreciation / aftermarket availability factor on parts price
+depreciation:
+  annual_rate: 0.03
+  max_discount: 0.30
+  min_multiplier: 0.70
+
+# Multi-damage aggregation rules (avoid double-charging same part)
+multi_damage:
+  same_part_labour_discount: 0.35
+  same_part_paint_once: true
+  replace_supersedes_part: true
+
+# Synthetic dataset generation
+synthetic_data:
+  num_rows: 24000
+  seed: 42
+  year_min: 2012
+  year_max: 2026
+  market_noise_std: 0.08
+  output_csv: ml/data/cost/synthetic_costs.csv
+
+# Model training, Optuna tuning, CV & quantile intervals
+training:
+  test_size: 0.15
+  val_size: 0.15
+  cv_folds: 5
+  optuna_trials: 20
+  seed: 42
+  quantile_alphas:
+    low: 0.15
+    high: 0.85
+  model_path: ml/models/cost_model.joblib
+  reports_dir: ml/reports/cost
