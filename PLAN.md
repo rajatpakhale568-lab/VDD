@@ -51,7 +51,7 @@
 | Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS, shadcn/ui, Framer Motion, Recharts |
 | Auth | JWT (access + refresh) |
 | PDF reports | ReportLab or WeasyPrint |
-| DevOps | Docker, docker-compose, GitHub Actions |
+| DevOps | GitHub Actions |
 
 ---
 
@@ -86,7 +86,6 @@
 VDD/
 ├── PLAN.md
 ├── README.md
-├── docker-compose.yml
 ├── .env.example
 ├── .gitignore
 │
@@ -118,7 +117,6 @@ VDD/
 │   │   └── utils/
 │   ├── alembic/
 │   ├── tests/
-│   ├── Dockerfile
 │   └── requirements.txt
 │
 ├── frontend/
@@ -128,7 +126,6 @@ VDD/
 │   │   ├── lib/            # api client, utils, validators
 │   │   └── hooks/
 │   ├── public/
-│   ├── Dockerfile
 │   └── package.json
 │
 └── docs/
@@ -243,7 +240,7 @@ Deliverables: ER diagram (Mermaid), SQLAlchemy models, Alembic migrations, seed 
 | GET | `/admin/stats` | Admin statistics |
 | GET | `/health` | Health check |
 
-Requirements: Pydantic v2 validation, models loaded once at startup, image validation (type, size < 10 MB), CORS, rate limiting, logging, global error handler, pytest tests, Dockerfile.
+Requirements: Pydantic v2 validation, models loaded once at startup, image validation (type, size < 10 MB), CORS, rate limiting, logging, global error handler, pytest tests.
 
 ---
 
@@ -271,7 +268,7 @@ Requirements: Pydantic v2 validation, models loaded once at startup, image valid
 - Frontend: Jest + React Testing Library, Playwright E2E
 
 **Deployment**
-- Docker for frontend, backend, ML service; `docker-compose` for local full stack
+- Native local execution for frontend (`next dev`/`next start`), backend (`uvicorn`), and ML pipeline
 - GitHub Actions CI (lint, test, build)
 - Cheap option: Vercel + Render/Railway + Supabase; scalable option: AWS (ECS + S3 + RDS)
 - Monitoring: Sentry, Prometheus / Grafana
@@ -298,7 +295,7 @@ Requirements: Pydantic v2 validation, models loaded once at startup, image valid
 | 8 | Frontend (landing, upload, results) | [x] |
 | 9 | Auth, dashboard, admin panel | [x] |
 | 10 | Testing and bug fixing | [x] |
-| 11 | Docker, CI/CD, deployment | [x] |
+| 11 | CI/CD, deployment | [x] |
 | 12 | Documentation, report, PPT | [x] |
 
 ---

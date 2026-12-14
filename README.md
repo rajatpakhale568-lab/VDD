@@ -17,7 +17,7 @@ An AI-powered web application where users upload photos of a damaged vehicle and
 - **Backend:** FastAPI, Pydantic v2, SQLAlchemy, Alembic, ReportLab / WeasyPrint
 - **Database:** PostgreSQL (SQLite for early development)
 - **Frontend:** Next.js 14 (App Router), TypeScript, Tailwind CSS, shadcn/ui, Framer Motion, Recharts
-- **DevOps:** Docker, docker-compose, GitHub Actions
+- **DevOps:** GitHub Actions CI, local Python/Node runtime
 
 ---
 
@@ -65,11 +65,6 @@ See [PLAN.md](./PLAN.md) Section 5 for the complete directory layout and Section
    npm.cmd run dev
    ```
    UI: <http://localhost:3000>
-
-5. Use Docker Compose:
-   ```powershell
-   docker compose up --build
-   ```
 
 ## Demo Accounts
 

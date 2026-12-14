@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, File
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
@@ -15,6 +17,12 @@ from backend.app.services.storage import save_upload
 router = APIRouter(prefix="/assessments", tags=["assessments"])
 
 
+def _public_image_url(raw_url: str) -> str:
+    if raw_url.startswith("/uploads/") or raw_url.startswith("http"):
+        return raw_url
+    return f"/uploads/{Path(raw_url).name}"
+
+
 def _serialize_assessment(db: Session, assessment: Assessment) -> dict:
     detections = [
         {
@@ -24,13 +32,24 @@ def _serialize_assessment(db: Session, assessment: Assessment) -> dict:
             "confidence": item.confidence,
             "bbox": item.bbox,
             "area_ratio": item.area_ratio,
+            "image_index": img_idx,
         }
-        for image in assessment.images
+        for img_idx, image in enumerate(assessment.images)
         for item in image.detections
     ]
     cost = assessment.cost_estimate
     cost_payload = None
     if cost is not None:
+        breakdown = cost.breakdown or []
+        decisions = {str(item.get("decision")) for item in breakdown if item.get("decision")}
+        if decisions == {"replace"}:
+            overall_decision = "replace"
+        elif decisions == {"repair"}:
+            overall_decision = "repair"
+        elif not decisions:
+            overall_decision = "none"
+        else:
+            overall_decision = "mixed"
         cost_payload = {
             "currency": "INR",
             "vehicle": {
@@ -39,7 +58,7 @@ def _serialize_assessment(db: Session, assessment: Assessment) -> dict:
                 "year": assessment.vehicle.year if assessment.vehicle else 2022,
             },
             "city_tier": "tier_1",
-            "decision": "mixed",
+            "decision": overall_decision,
             "parts_cost": cost.parts_cost,
             "labour_cost": cost.labour_cost,
             "paint_cost": cost.paint_cost,
@@ -47,7 +66,7 @@ def _serialize_assessment(db: Session, assessment: Assessment) -> dict:
             "total": cost.total,
             "total_min": cost.total_min,
             "total_max": cost.total_max,
-            "breakdown": cost.breakdown or [],
+            "breakdown": breakdown,
             "model_used": "pipeline",
             "disclaimer": "Estimated cost in INR (18% GST included). Not an official insurance quote.",
             "pipeline_status": "unavailable" if assessment.error_message else "ready",
@@ -65,7 +84,8 @@ def _serialize_assessment(db: Session, assessment: Assessment) -> dict:
         } if assessment.vehicle else None,
         "detections": detections,
         "cost": cost_payload,
-        "images": [image.file_url for image in assessment.images],
+        "images": [_public_image_url(image.file_url) for image in assessment.images],
+        "feedback": assessment.feedback,
         "created_at": assessment.created_at,
     }
 
@@ -95,7 +115,7 @@ async def create_assessment(
         for uploaded in files:
             path, _ = await save_upload(uploaded, settings["upload_dir"], int(settings["max_upload_mb"]) * 1024 * 1024)
             image_paths.append(path)
-            db.add(AssessmentImage(assessment_id=assessment.id, file_url=str(path)))
+            db.add(AssessmentImage(assessment_id=assessment.id, file_url=f"/uploads/{path.name}"))
         db.flush()
 
         detections, cost = run_pipeline(
@@ -147,9 +167,11 @@ async def create_assessment(
 def _split_detections_by_image(detections: list[dict], image_count: int) -> list[list[dict]]:
     if image_count == 0:
         return []
-    result = [[] for _ in range(image_count)]
+    result: list[list[dict]] = [[] for _ in range(image_count)]
     for index, detection in enumerate(detections):
-        result[index % image_count].append(detection)
+        raw_idx = detection.get("image_index")
+        target_idx = int(raw_idx) if isinstance(raw_idx, int) and 0 <= raw_idx < image_count else (index % image_count)
+        result[target_idx].append(detection)
     return result
 
 

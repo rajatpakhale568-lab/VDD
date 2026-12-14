@@ -5,27 +5,44 @@ from typing import Any
 
 import cv2
 
+from backend.app.core.config import get_settings
 from ml.src.cost.predict import predict_cost
 from ml.src.severity.predict import get_severity
 
 PARTS = ("bumper", "hood", "door", "fender", "windshield", "headlight", "taillight", "mirror", "wheel", "roof", "trunk")
 
 
+def _resolve_detector_weights() -> Path | None:
+    settings = get_settings()
+    configured = Path(settings["yolo_weights"])
+    candidates = [
+        configured,
+        configured.parent / "yolov8_damage_best.pt",
+        configured.parent / "yolov8_damage.onnx",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def infer_image(image_path: Path, conf_threshold: float = 0.25) -> dict[str, Any]:
     try:
-        from ml.src.detection.infer import predict_image
-        from ml.src.detection.infer import DEFAULT_WEIGHTS_PATH
+        from ml.src.detection.infer import DEFAULT_WEIGHTS_PATH, predict_image
 
-        if not DEFAULT_WEIGHTS_PATH.is_file():
+        weights_path = _resolve_detector_weights() or DEFAULT_WEIGHTS_PATH
+        if not weights_path.is_file():
             return {
                 "detections": [],
                 "model_status": "unavailable",
                 "warning": "Damage detection model weights are not installed.",
             }
+        settings = get_settings()
         return predict_image(
             image_path=image_path,
-            weights_path=DEFAULT_WEIGHTS_PATH,
+            weights_path=weights_path,
             conf=conf_threshold,
+            device=str(settings["device"]),
         )
     except (FileNotFoundError, ImportError, RuntimeError, ValueError) as exc:
         return {
@@ -67,10 +84,14 @@ def run_pipeline(
     city_tier: str = "tier_1",
     conf_threshold: float = 0.25,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    settings = get_settings()
+    severity_weights = Path(settings["severity_weights"])
+    cost_model_path = Path(settings["cost_model"])
+
     detections: list[dict[str, Any]] = []
     model_warnings: list[str] = []
     model_status = "ready"
-    for image_path in image_paths:
+    for image_index, image_path in enumerate(image_paths):
         payload = infer_image(image_path, conf_threshold)
         if payload.get("model_status") in {"unavailable", "error"}:
             model_status = str(payload["model_status"])
@@ -79,6 +100,7 @@ def run_pipeline(
                 model_warnings.append(str(warning))
         for detection in payload.get("detections", []):
             item = dict(detection)
+            item["image_index"] = image_index
             item["part"] = infer_part(item, image_path)
             try:
                 image = cv2.imread(str(image_path))
@@ -93,13 +115,19 @@ def run_pipeline(
                     area_ratio=float(item["area_ratio"]),
                     confidence=float(item["confidence"]),
                     count=len(payload.get("detections", [])),
+                    weights_path=severity_weights,
                 )
             except (FileNotFoundError, RuntimeError, ValueError):
                 severity, severity_confidence = "moderate", 0.5
             item["severity"] = severity
             item["severity_confidence"] = severity_confidence
             detections.append(item)
-    cost = predict_cost(vehicle_info=vehicle_info, detections=detections, city_tier=city_tier)
+    cost = predict_cost(
+        vehicle_info=vehicle_info,
+        detections=detections,
+        city_tier=city_tier,
+        model_path=cost_model_path if cost_model_path.is_file() else None,
+    )
     cost["pipeline_status"] = model_status
     cost["warnings"] = list(dict.fromkeys(model_warnings))
     if model_status != "ready" and detections:

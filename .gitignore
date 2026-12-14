@@ -43,6 +43,8 @@ ml/data/raw/*
 !ml/data/raw/.gitkeep
 ml/data/processed/*
 !ml/data/processed/.gitkeep
+ml/data/severity/*
+!ml/data/severity/.gitkeep
 ml/models/*
 !ml/models/.gitkeep
 *.pt
