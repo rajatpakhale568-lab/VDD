@@ -110,7 +110,6 @@ class PartsPriceCatalog(Base):
     price: Mapped[float] = mapped_column(Float)
     replace_or_repair: Mapped[str] = mapped_column(String(20))
 
-
 class LabourRate(Base):
     __tablename__ = "labour_rates"
     id: Mapped[int] = mapped_column(primary_key=True)

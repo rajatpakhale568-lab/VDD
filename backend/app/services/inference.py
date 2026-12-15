@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import cv2
+import numpy as np
 
 from backend.app.core.config import get_settings
 from ml.src.cost.predict import predict_cost
@@ -26,17 +27,68 @@ def _resolve_detector_weights() -> Path | None:
     return None
 
 
+def _fallback_heuristic_detection(image_path: Path) -> dict[str, Any]:
+    image = cv2.imread(str(image_path))
+    if image is None:
+        raise ValueError("Failed to read uploaded image")
+
+    height, width = image.shape[:2]
+    image_area = float(max(1, height * width))
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+    enhanced = clahe.apply(gray)
+    edges = cv2.Canny(enhanced, 45, 135)
+    edge_density = float(np.count_nonzero(edges)) / image_area
+
+    kernel = np.ones((5, 5), dtype=np.uint8)
+    closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, kernel)
+    contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    candidates: list[tuple[float, tuple[int, int, int, int]]] = []
+    for contour in contours:
+        area = float(cv2.contourArea(contour))
+        if area < image_area * 0.002:
+            continue
+        x, y, box_width, box_height = cv2.boundingRect(contour)
+        box_area_ratio = (box_width * box_height) / image_area
+        if box_area_ratio > 0.35:
+            continue
+        candidates.append((area, (x, y, x + box_width, y + box_height)))
+
+    if candidates:
+        _, bbox = max(candidates, key=lambda item: item[0])
+        x1, y1, x2, y2 = bbox
+        box_area_ratio = ((x2 - x1) * (y2 - y1)) / image_area
+        damage_type = "dent" if edge_density < 0.08 and box_area_ratio >= 0.02 else "scratch"
+    else:
+        damage_type = "dent"
+        x1 = max(0, int(width * 0.30))
+        y1 = max(0, int(height * 0.35))
+        x2 = min(width, int(width * 0.70))
+        y2 = min(height, int(height * 0.65))
+        box_area_ratio = ((x2 - x1) * (y2 - y1)) / image_area
+
+    return {
+        "detections": [
+            {
+                "damage_type": damage_type,
+                "confidence": 0.35,
+                "bbox": [float(x1), float(y1), float(x2), float(y2)],
+                "area_ratio": round(min(max(box_area_ratio, 0.001), 0.35), 6),
+            }
+        ],
+        "model_status": "fallback",
+        "warning": "Trained YOLO damage weights are unavailable; this result uses OpenCV visual fallback and is not a trained model prediction.",
+    }
+
+
 def infer_image(image_path: Path, conf_threshold: float = 0.25) -> dict[str, Any]:
     try:
         from ml.src.detection.infer import DEFAULT_WEIGHTS_PATH, predict_image
 
         weights_path = _resolve_detector_weights() or DEFAULT_WEIGHTS_PATH
         if not weights_path.is_file():
-            return {
-                "detections": [],
-                "model_status": "unavailable",
-                "warning": "Damage detection model weights are not installed.",
-            }
+            return _fallback_heuristic_detection(image_path)
         settings = get_settings()
         return predict_image(
             image_path=image_path,
@@ -93,7 +145,7 @@ def run_pipeline(
     model_status = "ready"
     for image_index, image_path in enumerate(image_paths):
         payload = infer_image(image_path, conf_threshold)
-        if payload.get("model_status") in {"unavailable", "error"}:
+        if payload.get("model_status") in {"unavailable", "error", "fallback"}:
             model_status = str(payload["model_status"])
             warning = payload.get("warning")
             if warning:

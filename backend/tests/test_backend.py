@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-
+import cv2
+import numpy as np
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
@@ -44,6 +45,22 @@ def test_pdf_report_generation() -> None:
         },
     )
     assert pdf.startswith(b"%PDF")
+
+
+def test_fallback_detector_returns_a_detection_and_warning(tmp_path: Path) -> None:
+    image_path = tmp_path / "vehicle.jpg"
+    image = np.full((200, 300, 3), 180, dtype=np.uint8)
+    cv2.rectangle(image, (70, 70), (230, 140), (70, 70, 70), -1)
+    cv2.imwrite(str(image_path), image)
+
+    payload = inference_service._fallback_heuristic_detection(image_path)
+
+    assert payload["model_status"] == "fallback"
+    assert len(payload["detections"]) == 1
+    assert payload["detections"][0]["damage_type"] in {"scratch", "dent"}
+    assert payload["detections"][0]["confidence"] == 0.35
+    assert payload["detections"][0]["area_ratio"] > 0
+    assert "fallback" in payload["warning"].lower()
 
 
 def test_split_detections_by_image_uses_image_index() -> None:
@@ -132,6 +149,7 @@ def test_assessment_upload_report_feedback_and_admin_parts(monkeypatch) -> None:
         payload = created.json()
         assert payload["images"][0].startswith("/uploads/")
         assert payload["cost"]["decision"] == "repair"
+        assert payload["cost"]["pipeline_status"] == "ready"
 
         detail = client.get(f"/assessments/{payload['id']}", headers=user_headers)
         assert detail.status_code == 200

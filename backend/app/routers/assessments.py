@@ -50,6 +50,16 @@ def _serialize_assessment(db: Session, assessment: Assessment) -> dict:
             overall_decision = "none"
         else:
             overall_decision = "mixed"
+        pipeline_status = "ready"
+        warnings: list[str] = []
+        if assessment.error_message:
+            if assessment.error_message.startswith("pipeline_status="):
+                marker, _, message = assessment.error_message.partition(": ")
+                pipeline_status = marker.removeprefix("pipeline_status=")
+                warnings = [message] if message else []
+            else:
+                pipeline_status = "unavailable"
+                warnings = [assessment.error_message]
         cost_payload = {
             "currency": "INR",
             "vehicle": {
@@ -69,8 +79,8 @@ def _serialize_assessment(db: Session, assessment: Assessment) -> dict:
             "breakdown": breakdown,
             "model_used": "pipeline",
             "disclaimer": "Estimated cost in INR (18% GST included). Not an official insurance quote.",
-            "pipeline_status": "unavailable" if assessment.error_message else "ready",
-            "warnings": [assessment.error_message] if assessment.error_message else [],
+            "pipeline_status": pipeline_status,
+            "warnings": warnings,
         }
     return {
         "id": assessment.id,
@@ -124,8 +134,11 @@ async def create_assessment(
             city_tier=city_tier,
             conf_threshold=float(settings["conf_threshold"]),
         )
-        if cost.get("warnings"):
-            assessment.error_message = " ".join(str(warning) for warning in cost["warnings"])
+        if cost.get("pipeline_status") in {"unavailable", "error", "fallback", "partial"} and cost.get("warnings"):
+            assessment.error_message = (
+                f"pipeline_status={cost['pipeline_status']}: "
+                + " ".join(str(warning) for warning in cost["warnings"])
+            )
 
         for image, item_list in zip(
             db.query(AssessmentImage).filter(AssessmentImage.assessment_id == assessment.id).all(),

@@ -321,7 +321,7 @@ function ResultsContent() {
       {cost && <p className="disclaimer">{cost.disclaimer}</p>}
       {cost?.warnings?.length ? (
         <p className="error">
-          {cost.warnings.join(" ")} Cost shown as ₹0 because no trained damage detections were available.
+          {cost.warnings.join(" ")}
         </p>
       ) : null}
 
