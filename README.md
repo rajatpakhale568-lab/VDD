@@ -78,4 +78,20 @@ python -m pytest backend/tests ml/tests -q
 npm.cmd run build --prefix frontend
 ```
 
+## Phase R3 GPU Training
+
+Run the complete detection + severity training pipeline on a CUDA GPU:
+
+```powershell
+python -m ml.src.r3_pipeline
+```
+
+The pipeline requires:
+- YOLOv8 mAP@50 >= 0.70
+- Severity weighted F1 >= 0.80
+
+It stops before installing/configuring a model if either target is missed. For a
+local CPU smoke run only, use `python -m ml.src.r3_pipeline --allow-cpu`; full
+100-epoch training is substantially slower on CPU.
+
 For dataset, architecture and API details see [docs/dataset.md](docs/dataset.md), [docs/architecture.md](docs/architecture.md) and [docs/api.md](docs/api.md).
